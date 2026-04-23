@@ -1,0 +1,18 @@
+# 環境變數（含敏感資訊，請勿上傳）
+.env
+.env.*
+
+# Node.js
+node_modules/
+npm-debug.log*
+
+# 系統檔案
+.DS_Store
+Thumbs.db
+
+# n8n 本地資料
+.n8n/
+
+# 編輯器
+.vscode/
+.idea/

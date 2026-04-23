@@ -1,0 +1,249 @@
+{
+  "name": "finance news sql",
+  "nodes": [
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "YOUR_WEBHOOK_URL",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "content",
+              "value": "={{ $json.source === '金十' ? '🇨🇳' : '🌐' }} **{{ $json.source }}快訊** 🕐{{ DateTime.fromRFC2822($json.pubDate).setZone('Asia/Taipei').toFormat('MM/dd HH:mm') }}\n{{ $json.title }}\n"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        720,
+        -16
+      ],
+      "id": "3572daf6-a243-4c83-80d6-1e2c22cb8757",
+      "name": "discord webhook1"
+    },
+    {
+      "parameters": {
+        "pollTimes": {
+          "item": [
+            {
+              "mode": "everyMinute"
+            }
+          ]
+        },
+        "feedUrl": "http://rsshub:1200/jin10/important"
+      },
+      "type": "n8n-nodes-base.rssFeedReadTrigger",
+      "typeVersion": 1,
+      "position": [
+        144,
+        -16
+      ],
+      "id": "eec44088-6f79-488b-821d-ad8ef2441377",
+      "name": "jin10"
+    },
+    {
+      "parameters": {
+        "pollTimes": {
+          "item": [
+            {
+              "mode": "everyMinute"
+            }
+          ]
+        },
+        "feedUrl": "https://www.coindesk.com/arc/outboundfeeds/rss/"
+      },
+      "type": "n8n-nodes-base.rssFeedReadTrigger",
+      "typeVersion": 1,
+      "position": [
+        -16,
+        112
+      ],
+      "id": "fc08f72a-27b0-4dd2-a9f2-c7ee93fdedf9",
+      "name": "coindesk"
+    },
+    {
+      "parameters": {
+        "jsCode": "const title = $input.item.json.title\n  .replace(/<[^>]*>/g, '')\n  .replace(/&lt;/g, '<')\n  .replace(/&gt;/g, '>')\n  .replace(/&amp;/g, '&')\n  .trim();\n\nconst rawDate = $input.item.json.pubDate || null;\nlet pub_date = null;\nif (rawDate) {\n  const d = new Date(rawDate);\n  pub_date = DateTime.fromJSDate(d).setZone('Asia/Taipei').toFormat('yyyy-MM-dd HH:mm:ss');\n}\n\nreturn [{\n  json: {\n    ...$input.item.json,\n    title: title,\n    source: 'CoinDesk',\n    link: $input.item.json.link || '',\n    pub_date: pub_date\n  }\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        464,
+        112
+      ],
+      "id": "724c83e2-85aa-42c6-864e-f19c09ddb692",
+      "name": "code from coindesk"
+    },
+    {
+      "parameters": {
+        "jsCode": "const title = $input.item.json.title\n  .replace(/<[^>]*>/g, '')\n  .replace(/&lt;/g, '<')\n  .replace(/&gt;/g, '>')\n  .replace(/&amp;/g, '&')\n  .trim();\n\nconst rawDate = $input.item.json.pubDate || null;\nlet pub_date = null;\nif (rawDate) {\n  const d = new Date(rawDate);\n  pub_date = DateTime.fromJSDate(d).setZone('Asia/Taipei').toFormat('yyyy-MM-dd HH:mm:ss');\n}\n\nreturn [{\n  json: {\n    ...$input.item.json,\n    title: title,\n    source: '金十',\n    link: $input.item.json.guid || $input.item.json.link || '',\n    pub_date: pub_date\n  }\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        464,
+        -16
+      ],
+      "id": "0904621f-6a2c-4b8b-b37d-d2bcec3af4bd",
+      "name": "Code from jin10"
+    },
+    {
+      "parameters": {
+        "jsCode": "const title = $json.title.toLowerCase();\nconst keywords = [\n  'bitcoin', 'btc', 'crypto', 'fed', 'interest rate', \n  'inflation', 'etf', 'sec', 'regulation', 'macro',\n  'tariff', 'recession', 'liquidity'\n];\n\nconst isRelevant = keywords.some(kw => title.includes(kw));\n\nif (!isRelevant) {\n  return [];\n}\n\nreturn [$input.item];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        144,
+        112
+      ],
+      "id": "4e3a4758-830b-4f84-9495-3a6ac2a581bd",
+      "name": "news filter"
+    },
+    {
+      "parameters": {
+        "table": {
+          "__rl": true,
+          "value": "news",
+          "mode": "list",
+          "cachedResultName": "news"
+        },
+        "dataMode": "defineBelow",
+        "valuesToSend": {
+          "values": [
+            {
+              "column": "source",
+              "value": "={{ $json.source }}"
+            },
+            {
+              "column": "title",
+              "value": "={{ $json.title }}"
+            },
+            {
+              "column": "link",
+              "value": "={{ $json.link }}"
+            },
+            {
+              "column": "pub_date",
+              "value": "={{ $json.pub_date }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.mySql",
+      "typeVersion": 2.5,
+      "position": [
+        720,
+        160
+      ],
+      "id": "86950598-c2d5-4fd1-8cf0-222e6b040286",
+      "name": "Insert rows in a table",
+      "credentials": {
+        "mySql": {
+          "id": "ZDeJ3xWHcPB8WItu",
+          "name": "MySQL account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "discord webhook1": {
+      "main": [
+        []
+      ]
+    },
+    "jin10": {
+      "main": [
+        [
+          {
+            "node": "Code from jin10",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "coindesk": {
+      "main": [
+        [
+          {
+            "node": "news filter",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "code from coindesk": {
+      "main": [
+        [
+          {
+            "node": "discord webhook1",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Insert rows in a table",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code from jin10": {
+      "main": [
+        [
+          {
+            "node": "discord webhook1",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Insert rows in a table",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "news filter": {
+      "main": [
+        [
+          {
+            "node": "code from coindesk",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": false
+  },
+  "versionId": "e3110032-996e-4244-ac88-68df0ae6cc1c",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "8ccac611a13799507670d3bec008c683c3c988266cf71195e50273b86848e765"
+  },
+  "id": "YYOZqL4TnNSnbJjo",
+  "tags": []
+}

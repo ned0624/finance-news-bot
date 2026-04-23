@@ -1,0 +1,70 @@
+services:
+  n8n:
+    image: docker.n8n.io/n8nio/n8n
+    container_name: n8n
+    restart: unless-stopped
+    ports:
+      - "5678:5678"
+    volumes:
+      - n8n_data:/home/node/.n8n
+    environment:
+      - N8N_HOST=localhost
+      - N8N_PORT=5678
+      - GENERIC_TIMEZONE=Asia/Taipei
+    depends_on:
+      - mysql
+
+  rsshub:
+    image: diygod/rsshub
+    container_name: rsshub
+    restart: unless-stopped
+    ports:
+      - "1200:1200"
+
+  mysql:
+    image: mysql:8.0
+    container_name: mysql
+    restart: unless-stopped
+    ports:
+      - "3306:3306"
+    environment:
+      - MYSQL_ROOT_PASSWORD=newsbot123
+      - MYSQL_DATABASE=newsbot
+      - MYSQL_USER=newsbot
+      - MYSQL_PASSWORD=newsbot123
+      - TZ=Asia/Taipei
+    volumes:
+      - mysql_data:/var/lib/mysql
+
+  phpmyadmin:
+    image: phpmyadmin/phpmyadmin
+    container_name: phpmyadmin
+    restart: unless-stopped
+    ports:
+      - "8080:80"
+    environment:
+      - PMA_HOST=mysql
+      - PMA_USER=newsbot
+      - PMA_PASSWORD=newsbot123
+    depends_on:
+      - mysql
+
+  news-web:
+    image: node:18-alpine
+    container_name: news-web
+    restart: unless-stopped
+    ports:
+      - "3001:3000"
+    working_dir: /app
+    volumes:
+      - ./news-web:/app
+    command: sh -c "npm install && node server.js"
+    depends_on:
+      - mysql
+    environment:
+      - TZ=Asia/Taipei
+
+volumes:
+  n8n_data:
+    external: true
+  mysql_data:

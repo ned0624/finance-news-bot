@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>財經新聞查詢</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: sans-serif; background: #0f0f13; color: #e0e0e0; min-height: 100vh; }
+    header { background: #1a1a2e; padding: 16px 24px; border-bottom: 1px solid #2a2a3e; display: flex; align-items: center; gap: 10px; }
+    header h1 { font-size: 18px; color: #fff; font-weight: 500; }
+    .controls { background: #13131f; padding: 16px 24px; border-bottom: 1px solid #2a2a3e; display: flex; gap: 10px; flex-wrap: wrap; align-items: flex-end; }
+    .field { display: flex; flex-direction: column; gap: 4px; }
+    .field label { font-size: 12px; color: #888; }
+    input, select { background: #1e1e30; border: 1px solid #333; color: #e0e0e0; padding: 7px 10px; border-radius: 6px; font-size: 13px; height: 34px; }
+    input:focus, select:focus { outline: none; border-color: #5865f2; }
+    .btn { height: 34px; padding: 0 16px; border-radius: 6px; font-size: 13px; font-weight: 500; cursor: pointer; border: 1px solid #444; background: #1e1e30; color: #e0e0e0; }
+    .btn:hover { background: #2a2a3e; }
+    .btn-primary { background: #5865f2; border-color: #5865f2; color: #fff; }
+    .btn-primary:hover { background: #4752c4; }
+    .btn-dl { background: #27ae60; border-color: #27ae60; color: #fff; }
+    .btn-dl:hover { background: #1e8449; }
+    .bar { padding: 10px 24px; display: flex; justify-content: space-between; align-items: center; }
+    .count { font-size: 13px; color: #888; }
+    .news-list { padding: 0 24px 24px; display: flex; flex-direction: column; gap: 8px; }
+    .item { background: #1a1a2e; border: 1px solid #2a2a3e; border-radius: 8px; padding: 12px 16px; }
+    .item:hover { border-color: #5865f2; }
+    .item-title { font-size: 14px; color: #fff; margin-bottom: 6px; }
+    .item-title a { color: #7289da; text-decoration: none; }
+    .item-title a:hover { text-decoration: underline; }
+    .item-meta { display: flex; gap: 10px; align-items: center; }
+    .badge { font-size: 11px; font-weight: 500; padding: 2px 8px; border-radius: 4px; }
+    .b-jin { background: #c0392b22; color: #e74c3c; border: 1px solid #e74c3c44; }
+    .b-cd { background: #2980b922; color: #3498db; border: 1px solid #3498db44; }
+    .time { font-size: 12px; color: #666; }
+    .empty { text-align: center; padding: 60px; color: #555; }
+  </style>
+</head>
+<body>
+  <header>
+    <span>📰</span>
+    <h1>財經新聞查詢</h1>
+  </header>
+  <div class="controls">
+    <div class="field">
+      <label>開始日期</label>
+      <input type="date" id="startDate">
+    </div>
+    <div class="field">
+      <label>結束日期</label>
+      <input type="date" id="endDate">
+    </div>
+    <div class="field">
+      <label>關鍵字</label>
+      <input type="text" id="keyword" placeholder="搜尋..." style="width:150px">
+    </div>
+    <div class="field">
+      <label>來源</label>
+      <select id="source">
+        <option value="">全部來源</option>
+        <option value="金十">🇨🇳 金十</option>
+        <option value="CoinDesk">🌐 CoinDesk</option>
+      </select>
+    </div>
+    <button class="btn btn-primary" onclick="search()">搜尋</button>
+    <button class="btn" onclick="clearAll()">清除</button>
+    <button class="btn btn-dl" onclick="downloadCSV()">下載 CSV</button>
+  </div>
+  <div class="bar">
+    <span class="count" id="count"></span>
+  </div>
+  <div class="news-list" id="newsList"></div>
+
+  <script>
+    let currentData = [];
+
+    const today = new Date().toISOString().split('T')[0];
+    document.getElementById('startDate').value = today;
+    document.getElementById('endDate').value = today;
+    search();
+
+    async function search() {
+      const startDate = document.getElementById('startDate').value;
+      const endDate = document.getElementById('endDate').value;
+      const keyword = document.getElementById('keyword').value;
+      const source = document.getElementById('source').value;
+
+      const params = new URLSearchParams();
+      if (startDate) params.append('startDate', startDate);
+      if (endDate) params.append('endDate', endDate);
+      if (keyword) params.append('keyword', keyword);
+      if (source) params.append('source', source);
+
+      const res = await fetch(`/api/news?${params}`);
+      currentData = await res.json();
+      render(currentData);
+    }
+
+    function render(data) {
+      const list = document.getElementById('newsList');
+      document.getElementById('count').textContent = `共 ${data.length} 則新聞`;
+
+      if (data.length === 0) {
+        list.innerHTML = '<div class="empty">沒有找到相關新聞</div>';
+        return;
+      }
+
+      list.innerHTML = data.map(item => {
+        const date = item.pub_date ? item.pub_date.replace('T', ' ').substring(0, 16) : '';
+        const badgeClass = item.source === '金十' ? 'b-jin' : 'b-cd';
+        const titleHtml = item.link
+          ? `<a href="${item.link}" target="_blank">${item.title}</a>`
+          : item.title;
+        return `
+          <div class="item">
+            <div class="item-title">${titleHtml}</div>
+            <div class="item-meta">
+              <span class="badge ${badgeClass}">${item.source}</span>
+              <span class="time">🕐 ${date}</span>
+            </div>
+          </div>`;
+      }).join('');
+    }
+
+    function clearAll() {
+      document.getElementById('startDate').value = today;
+      document.getElementById('endDate').value = today;
+      document.getElementById('keyword').value = '';
+      document.getElementById('source').value = '';
+      search();
+    }
+
+    function downloadCSV() {
+      if (currentData.length === 0) {
+        alert('沒有資料可以下載');
+        return;
+      }
+      const header = ['id', 'source', 'title', 'link', 'pub_date'];
+      const rows = currentData.map(item =>
+        header.map(key => `"${(item[key] || '').toString().replace(/"/g, '""')}"`).join(',')
+      );
+      const csv = '\uFEFF' + [header.join(','), ...rows].join('\n');
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      const startDate = document.getElementById('startDate').value;
+      const endDate = document.getElementById('endDate').value;
+      a.href = url;
+      a.download = `news_${startDate}_${endDate}.csv`;
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    document.getElementById('keyword').addEventListener('keypress', e => {
+      if (e.key === 'Enter') search();
+    });
+  </script>
+</body>
+</html>
