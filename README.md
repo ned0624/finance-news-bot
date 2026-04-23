@@ -62,8 +62,11 @@ docker compose up -d
 1. 開啟 n8n（http://localhost:5678）
 2. 進入 **Workflows → Import**
 3. 上傳 `finance_news_sql.json`
-4. 設定 MySQL 連線憑證（host: `mysql`, user: `newsbot`, password: `newsbot123`）
-5. 啟動工作流
+4. 找到 discord webhook1 節點，將 url 替換為你自己的 Discord Webhook URL
+   或是在finance news sql.json中替換 "url": "YOUR_WEBHOOK_URL" 為你自己的 Discord Webhook URL
+   > Webhook URL 可在 Discord 頻道設定 → 整合 → Webhooks 中建立取得
+5. 設定 MySQL 連線憑證（host: `mysql`, user: `newsbot`, password: `newsbot123`）
+6. 啟動工作流
 
 ## 資料庫結構
 
