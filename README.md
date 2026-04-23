@@ -45,9 +45,6 @@ RSS 來源（金十 / CoinDesk）
 ```bash
 git clone https://github.com/ned0624/finance-news-bot
 cd finance-news-bot
-mkdir -p news-web/public
-cp index.html news-web/public/index.html
-cp server.js news-web/server.js
 docker compose up -d
 ```
 
